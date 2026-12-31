@@ -1,0 +1,35 @@
+{
+ "id": "com.vex.popoutbezel",
+ "name": "Pop-Out Bezel for iPhone 11",
+ "version": "1.0.0",
+ "author": "vex",
+ "description": "Bezel Animation",
+ "section": "System",
+ "prefs": [
+  {
+   "key": "enabled",
+   "title": "enable",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "thickness",
+   "title": "thickness",
+   "kind": "slider",
+   "min": 2.0,
+   "max": 20.0,
+   "step": 1.0,
+   "default": 8.0
+  },
+  {
+   "key": "duration",
+   "title": "duration time (s)",
+   "kind": "slider",
+   "min": 0.1,
+   "max": 1.0,
+   "step": 0.05,
+   "default": 0.4
+  }
+ ],
+ "script": "// PopOutButtons (iOS 18 bezel pop-out) dla jinsb\n(() => {\n    log(\"PopOut: init\");\n\n    if (!pref(\"enabled\")) { log(\"PopOut: disabled\"); return; }\n\n    const COLOR_FILL   = [0.0, 0.0, 0.0, 1.0]; // czarny wypełnienie\n    const COLOR_STROKE = [0.36, 0.36, 0.36, 1.0]; // #5C5C5C obrys\n    const HEIGHT = 85;\n    const CURVED = 0; // curvedness (można zmienić)\n    const BORDER_WIDTH = 1.0;\n\n    let volUpLayer, volDownLayer, lockLayer;\n    let winWidth = 414; // domyślna szerokość iPhone 11\n\n    // ---- funkcja tworząca ścieżkę (identyczna jak w oryginale) ----\n    function makePath(height, popOut, backwards) {\n        const path = cls(\"UIBezierPath\").bezierPath();\n        const oneThird = height / 3.0;\n        const endX = backwards ? 2 : -2;\n\n        path.moveToPoint_([endX, -20]);\n        path.addCurveToPoint_controlPoint1_controlPoint2_(\n            [popOut, oneThird],\n            [0, oneThird / 2 + CURVED],\n            [popOut, oneThird / 2 - CURVED]\n        );\n        path.addLineToPoint_([popOut, height - oneThird]);\n        path.addCurveToPoint_controlPoint1_controlPoint2_(\n            [endX, height + 20],\n            [popOut, height - oneThird / 2 + CURVED],\n            [0, height - oneThird / 2 - CURVED]\n        );\n        path.closePath();\n        return path;\n    }\n\n    // ---- tworzenie warstwy dla danego przycisku ----\n    function createLayer(y, backwards) {\n        const layer = cls(\"CAShapeLayer\").layer();\n        layer.setFillColor_(\n            cls(\"UIColor\").colorWithRed_green_blue_alpha_(\n                COLOR_FILL[0], COLOR_FILL[1], COLOR_FILL[2], COLOR_FILL[3]\n            ).CGColor()\n        );\n        layer.setStrokeColor_(\n            cls(\"UIColor\").colorWithRed_green_blue_alpha_(\n                COLOR_STROKE[0], COLOR_STROKE[1], COLOR_STROKE[2], COLOR_STROKE[3]\n            ).CGColor()\n        );\n        layer.setLineWidth_(BORDER_WIDTH);\n\n        const x = backwards ? (winWidth - 5) : 0;\n        layer.setFrame_([x, y - 2, 5, HEIGHT]);\n\n        // startowo ukryta ścieżka (popOut = 0)\n        const hidePath = makePath(HEIGHT, 0, backwards);\n        layer.setPath_(hidePath.CGPath());\n        layer.isBackwards = backwards; // własna flaga do animacji\n\n        return layer;\n    }\n\n    // ---- animacja ścieżki ----\n    function animate(layer, show) {\n        try {\n            const from = layer.path(); // CGPath\n            const to = makePath(\n                HEIGHT,\n                show ? 5 : 0,\n                layer.isBackwards\n            ).CGPath();\n\n            const anim = cls(\"CABasicAnimation\").animationWithKeyPath_(\"path\");\n            anim.setFromValue_(from);\n            anim.setToValue_(to);\n            anim.setDuration_(show ? 0.1 : 0.2);\n\n            layer.addAnimation_forKey_(anim, \"pathAnim\");\n            layer.setPath_(to);\n        } catch (e) {\n            log(\"PopOut anim err: \" + e);\n        }\n    }\n\n    // ---- inicjalizacja okna i warstw ----\n    const app = cls(\"UIApplication\").sharedApplication();\n    const win = app.keyWindow();\n    if (!win) { log(\"PopOut: no window\"); return; }\n\n    const bounds = win.bounds();\n    if (bounds && bounds.length >= 4) winWidth = bounds[2];\n\n    const winLayer = win.layer();\n    if (!winLayer) { log(\"PopOut: no layer\"); return; }\n\n    // Pozycje dla iPhone 11 (możesz dostosować)\n    const volUpY  = 188;\n    const volDownY = 260;\n    const lockY   = 188; // prawa strona\n\n    volUpLayer   = createLayer(volUpY, false);\n    volDownLayer = createLayer(volDownY, false);\n    lockLayer    = createLayer(lockY, true);\n\n    winLayer.addSublayer_(volUpLayer);\n    winLayer.addSublayer_(volDownLayer);\n    winLayer.addSublayer_(lockLayer);\n\n    // ---- hook na przyciski sprzętowe ----\n    hook(\"SpringBoard\", \"_handlePhysicalButtonEvent:\", function (self, orig, event) {\n        const result = orig.call(self, event);\n\n        if (!pref(\"enabled\")) return result;\n\n        try {\n            const presses = event.allPresses();\n            if (!presses) return result;\n\n            const arr = presses.allObjects();\n            for (let i = 0; i < arr.length; i++) {\n                const press = arr[i];\n                const type  = press.type();\n                const phase = press.phase();\n\n                if (type === 102) {        // Volume Up\n                    animate(volUpLayer, phase === 0);\n                } else if (type === 103) { // Volume Down\n                    animate(volDownLayer, phase === 0);\n                } else if (type === 104) { // Lock / Side button\n                    animate(lockLayer, phase === 0);\n                }\n            }\n        } catch (e) {\n            log(\"PopOut hook err: \" + e);\n        }\n\n        return result;\n    });\n\n    // przy wyłączeniu tweaka – ukryj warstwy\n    onSwitch(on => {\n        if (!on) {\n            try {\n                animate(volUpLayer, false);\n                animate(volDownLayer, false);\n                animate(lockLayer, false);\n            } catch (e) {}\n        }\n    });\n\n    log(\"PopOut: ready\");\n})();"
+}
