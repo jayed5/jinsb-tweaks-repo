@@ -4,13 +4,13 @@
  "packages": [
   {
    "id": "com.vex.popoutbezel",
-   "name": "Pop-Out Bezel for iPhone 11",
-   "version": "1.0.0",
+   "name": "Bezel Pop-Out Animation",
+   "version": "1.1.0",
    "author": "vex",
-   "description": "Bezel Animation",
+   "description": "Bezel Pop-Out Animation",
    "section": "System",
-   "file": "packages/com.vex.popoutbezel-1.0.0.json",
-   "sha256": "65165879fac7a7c103f2383e4229ce1e33cbdac76f4fb1fd59cb7d555fa19c4b",
+   "file": "packages/com.vex.popoutbezel-1.1.0.json",
+   "sha256": "7ec9fece0097f9d32899fc6d4ab3f68ea1d4c1821a64d46c909ba5135f479511",
    "icon": "icons/com.vex.popoutbezel.png"
   },
   {
