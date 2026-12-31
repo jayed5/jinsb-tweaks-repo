@@ -1,0 +1,101 @@
+{
+ "id": "com.vex.popoutbezel",
+ "name": "Bezel Pop-Out Animation",
+ "version": "1.2.0",
+ "author": "vex",
+ "description": "Bezel Pop-Out Animation",
+ "section": "System",
+ "prefs": [
+  {
+   "key": "enabled",
+   "title": "Włącz tweak",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "fillColor",
+   "title": "Kolor wypełnienia (HEX)",
+   "kind": "text",
+   "default": "#000000"
+  },
+  {
+   "key": "strokeColor",
+   "title": "Kolor obrysu (HEX)",
+   "kind": "text",
+   "default": "#000000"
+  },
+  {
+   "key": "height",
+   "title": "Wysokość wybrzuszenia",
+   "kind": "slider",
+   "min": 40.0,
+   "max": 160.0,
+   "step": 5.0,
+   "default": 85.0
+  },
+  {
+   "key": "protrusion",
+   "title": "Wysunięcie",
+   "kind": "slider",
+   "min": 1.0,
+   "max": 20.0,
+   "step": 1.0,
+   "default": 5.0
+  },
+  {
+   "key": "borderWidth",
+   "title": "Grubość obrysu",
+   "kind": "slider",
+   "min": 0.0,
+   "max": 4.0,
+   "step": 0.5,
+   "default": 1.0
+  },
+  {
+   "key": "offsetX",
+   "title": "Przesunięcie lewo/prawo",
+   "kind": "slider",
+   "min": -100.0,
+   "max": 100.0,
+   "step": 2.0,
+   "default": 0.0
+  },
+  {
+   "key": "offsetY",
+   "title": "Przesunięcie góra/dół",
+   "kind": "slider",
+   "min": -200.0,
+   "max": 200.0,
+   "step": 2.0,
+   "default": 0.0
+  },
+  {
+   "key": "volUpY",
+   "title": "Volume Up – pozycja Y",
+   "kind": "slider",
+   "min": 100.0,
+   "max": 400.0,
+   "step": 2.0,
+   "default": 188.0
+  },
+  {
+   "key": "volDownY",
+   "title": "Volume Down – pozycja Y",
+   "kind": "slider",
+   "min": 150.0,
+   "max": 500.0,
+   "step": 2.0,
+   "default": 260.0
+  },
+  {
+   "key": "lockY",
+   "title": "Lock – pozycja Y",
+   "kind": "slider",
+   "min": 100.0,
+   "max": 400.0,
+   "step": 2.0,
+   "default": 188.0
+  }
+ ],
+ "script": "// PopOutButtons (iOS 18 bezel pop-out) dla jinsb – wersja 1.2.0\n(() => {\n    log(\"PopOut: init v1.2.0\");\n\n    const CURVED = 0;\n\n    const BUTTONS = {\n        volUp:   { code: 102, backwards: false, yKey: \"volUpY\" },\n        volDown: { code: 103, backwards: false, yKey: \"volDownY\" },\n        lock:    { code: 104, backwards: true,  yKey: \"lockY\" }\n    };\n\n    let layers = {};\n    let attachedWin = null;\n    let showing = {};\n    let hideTimers = {};\n\n    // ---------- prefs ----------\n    function prefNum(key, def) {\n        try {\n            const v = pref(key);\n            if (typeof v === \"number\") return v;\n        } catch (e) {}\n        return def;\n    }\n\n    function prefStr(key, def) {\n        try {\n            const v = pref(key);\n            if (typeof v === \"string\" && v.length > 0) return v;\n        } catch (e) {}\n        return def;\n    }\n\n    function hexToRGBA(hex, alpha) {\n        try {\n            let h = String(hex || \"#000000\").replace(\"#\", \"\");\n            if (h.length === 3) {\n                h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];\n            }\n            if (h.length !== 6) h = \"000000\";\n            return [\n                parseInt(h.substr(0, 2), 16) / 255.0,\n                parseInt(h.substr(2, 2), 16) / 255.0,\n                parseInt(h.substr(4, 2), 16) / 255.0,\n                alpha\n            ];\n        } catch (e) {\n            return [0, 0, 0, alpha];\n        }\n    }\n\n    function makeUIColor(hex, alpha) {\n        const rgba = hexToRGBA(hex, alpha);\n        return cls(\"UIColor\").colorWithRed_green_blue_alpha_(\n            rgba[0], rgba[1], rgba[2], rgba[3]\n        );\n    }\n\n    // ---------- okna ----------\n    function collectWindows() {\n        const arr = [];\n\n        function push(list) {\n            if (!list) return;\n            for (let i = 0; i < list.length; i++) {\n                const w = list[i];\n                if (w) arr.push(w);\n            }\n        }\n\n        try { push(views(\"SBHomeScreenWindow\")); } catch (e) {}\n        try { push(views(\"SBWindow\")); } catch (e) {}\n        try { push(views(\"UIWindow\")); } catch (e) {}\n\n        return arr;\n    }\n\n    function getTopWindow() {\n        const wins = collectWindows();\n        let best = null;\n        let bestLevel = -1e9;\n\n        for (let i = 0; i < wins.length; i++) {\n            const w = wins[i];\n            try {\n                if (w.isHidden && w.isHidden()) continue;\n\n                let alpha = 1.0;\n                try { alpha = w.alpha(); } catch (e) {}\n                if (alpha <= 0.01) continue;\n\n                let level = 0;\n                try { level = w.windowLevel(); } catch (e) {}\n\n                if (level > bestLevel) {\n                    bestLevel = level;\n                    best = w;\n                }\n            } catch (e) {}\n        }\n\n        return best;\n    }\n\n    // ---------- ścieżka ----------\n    function makePath(height, popOut, backwards) {\n        const path = cls(\"UIBezierPath\").bezierPath();\n        const oneThird = height / 3.0;\n        const endX = backwards ? 2 : -2;\n        const popOutX = backwards ? -popOut : popOut;\n\n        path.moveToPoint_([endX, -20]);\n        path.addCurveToPoint_controlPoint1_controlPoint2_(\n            [popOutX, oneThird],\n            [0, oneThird / 2 + CURVED],\n            [popOutX, oneThird / 2 - CURVED]\n        );\n        path.addLineToPoint_([popOutX, height - oneThird]);\n        path.addCurveToPoint_controlPoint1_controlPoint2_(\n            [endX, height + 20],\n            [popOutX, height - oneThird / 2 + CURVED],\n            [0, height - oneThird / 2 - CURVED]\n        );\n        path.closePath();\n\n        return path;\n    }\n\n    // ---------- warstwy ----------\n    function createLayer(key) {\n        const layer = cls(\"CAShapeLayer\").layer();\n\n        layer.setOpaque_(true);\n        layer.setOpacity_(1.0);\n        layer.setMasksToBounds_(false);\n        layer.setHidden_(true);\n\n        const fill = makeUIColor(prefStr(\"fillColor\", \"#000000\"), 1.0);\n        const stroke = makeUIColor(prefStr(\"strokeColor\", \"#000000\"), 1.0);\n\n        layer.setFillColor_(fill.CGColor());\n        layer.setStrokeColor_(stroke.CGColor());\n        layer.setLineWidth_(prefNum(\"borderWidth\", 1.0));\n\n        return layer;\n    }\n\n    function ensureLayer(key) {\n        if (!layers[key]) {\n            layers[key] = createLayer(key);\n        }\n        return layers[key];\n    }\n\n    function ensureAttached() {\n        const win = getTopWindow();\n        if (!win) {\n            log(\"PopOut: no top window\");\n            return null;\n        }\n\n        if (attachedWin !== win) {\n            try {\n                for (const k in layers) {\n                    const l = layers[k];\n                    if (l && l.superlayer && l.superlayer()) {\n                        l.removeFromSuperlayer();\n                    }\n                }\n            } catch (e) {}\n\n            const winLayer = win.layer();\n            if (!winLayer) {\n                log(\"PopOut: no window layer\");\n                return null;\n            }\n\n            for (const k in layers) {\n                const l = layers[k];\n                if (l) winLayer.addSublayer_(l);\n            }\n\n            attachedWin = win;\n            log(\"PopOut: attached to window \" + win);\n        }\n\n        return win;\n    }\n\n    // ---------- animacja ----------\n    function animatePath(layer, fromPath, toPath, duration) {\n        try {\n            const anim = cls(\"CABasicAnimation\").animationWithKeyPath_(\"path\");\n            anim.setFromValue_(fromPath);\n            anim.setToValue_(toPath);\n            anim.setDuration_(duration);\n\n            layer.addAnimation_forKey_(anim, \"pathAnim\");\n            layer.setPath_(toPath);\n        } catch (e) {\n            log(\"PopOut anim err: \" + e);\n        }\n    }\n\n    function animateButton(key, show) {\n        const info = BUTTONS[key];\n        if (!info) return;\n\n        const win = ensureAttached();\n        if (!win) return;\n\n        const layer = ensureLayer(key);\n\n        if (hideTimers[key]) {\n            clearTimeout(hideTimers[key]);\n            hideTimers[key] = null;\n        }\n\n        const height = prefNum(\"height\", 85.0);\n        const protrusion = prefNum(\"protrusion\", 5.0);\n        const borderWidth = prefNum(\"borderWidth\", 1.0);\n        const offsetX = prefNum(\"offsetX\", 0.0);\n        const offsetY = prefNum(\"offsetY\", 0.0);\n        const baseY = prefNum(info.yKey, info.backwards ? 188.0 : (key === \"volUp\" ? 188.0 : 260.0));\n\n        let winWidth = 414.0;\n        try {\n            const b = win.bounds();\n            if (b && b.length >= 4) winWidth = b[2];\n        } catch (e) {}\n\n        const x = info.backwards\n            ? (winWidth - 5.0 + offsetX)\n            : (0.0 + offsetX);\n\n        const y = baseY + offsetY;\n\n        layer.setFrame_([x, y - 2.0, 5.0, height]);\n\n        const fill = makeUIColor(prefStr(\"fillColor\", \"#000000\"), 1.0);\n        const stroke = makeUIColor(prefStr(\"strokeColor\", \"#000000\"), 1.0);\n\n        layer.setFillColor_(fill.CGColor());\n        layer.setStrokeColor_(stroke.CGColor());\n        layer.setLineWidth_(borderWidth);\n        layer.setOpacity_(1.0);\n        layer.setOpaque_(true);\n\n        const fullPath = makePath(height, protrusion, info.backwards).CGPath();\n        const zeroPath = makePath(height, 0.0, info.backwards).CGPath();\n\n        if (show) {\n            showing[key] = true;\n            layer.setHidden_(false);\n\n            const from = layer.path ? (layer.path() || zeroPath) : zeroPath;\n            animatePath(layer, from, fullPath, 0.1);\n        } else {\n            showing[key] = false;\n\n            const from = layer.path ? (layer.path() || fullPath) : fullPath;\n            animatePath(layer, from, zeroPath, 0.2);\n\n            hideTimers[key] = after(0.22, () => {\n                if (!showing[key]) {\n                    layer.setHidden_(true);\n                }\n            });\n        }\n    }\n\n    // ---------- hook ----------\n    hook(\"SpringBoard\", \"_handlePhysicalButtonEvent:\", function (self, orig, event) {\n        const result = orig.call(self, event);\n\n        if (!pref(\"enabled\")) return result;\n\n        try {\n            const presses = event.allPresses();\n            if (!presses) return result;\n\n            const arr = presses.allObjects();\n\n            for (let i = 0; i < arr.length; i++) {\n                const press = arr[i];\n                const type = press.type();\n                const phase = press.phase();\n\n                if (type === 102) {\n                    // Odroczenie pracy do następnego cyklu pętli zdarzeń\n                    after(0, () => animateButton(\"volUp\", phase === 0));\n                } else if (type === 103) {\n                    after(0, () => animateButton(\"volDown\", phase === 0));\n                } else if (type === 104) {\n                    after(0, () => animateButton(\"lock\", phase === 0));\n                }\n            }\n        } catch (e) {\n            log(\"PopOut hook err: \" + e);\n        }\n\n        return result;\n    });\n\n    onSwitch(on => {\n        if (!on) {\n            for (const k in layers) {\n                try {\n                    layers[k].setHidden_(true);\n                    layers[k].removeFromSuperlayer();\n                } catch (e) {}\n            }\n            layers = {};\n            attachedWin = null;\n            log(\"PopOut: disabled\");\n        } else {\n            log(\"PopOut: enabled\");\n        }\n    });\n\n    log(\"PopOut: ready\");\n})();"
+}
