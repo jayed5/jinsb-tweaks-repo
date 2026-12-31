@@ -10,7 +10,7 @@
    "description": "iOS 18-style bezel pop-out animation for hardware buttons",
    "section": "System",
    "file": "packages/com.vex.popoutbezel-2.2.0.json",
-   "sha256": "db1426a171cf1f976da9eaf6bf666fe87a629222df6da6d145733059207b5e25",
+   "sha256": "47f7e9cc83778b30468f20e2dc5a75ec5df03d98c2d180c9015de88c4c04815b",
    "icon": "icons/com.vex.popoutbezel.png"
   },
   {
