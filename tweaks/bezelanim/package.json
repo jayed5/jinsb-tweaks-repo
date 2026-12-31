@@ -1,20 +1,20 @@
 {
-  "id": "com.jayed5.popoutbezel",
+  "id": "com.vex.popoutbezel",
   "name": "Pop-Out Bezel",
   "version": "1.0.0",
-  "author": "jayed5",
-  "description": "Animacja ramki przy przyciskach głośności",
+  "author": "vex",
+  "description": "Bezel Animation",
   "section": "System",
   "prefs": [
     {
       "key": "enabled",
-      "title": "Włącz tweak",
+      "title": "enable",
       "kind": "switch",
       "default": true
     },
     {
       "key": "thickness",
-      "title": "Grubość ramki",
+      "title": "thickness",
       "kind": "slider",
       "min": 2.0,
       "max": 20.0,
@@ -23,7 +23,7 @@
     },
     {
       "key": "duration",
-      "title": "Czas trwania (s)",
+      "title": "duration time (s)",
       "kind": "slider",
       "min": 0.1,
       "max": 1.0,
