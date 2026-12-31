@@ -5,12 +5,12 @@
   {
    "id": "com.vex.popoutbezel",
    "name": "Bezel Pop-Out Animation",
-   "version": "2.1.0",
+   "version": "2.2.0",
    "author": "vex",
    "description": "iOS 18-style bezel pop-out animation for hardware buttons",
    "section": "System",
-   "file": "packages/com.vex.popoutbezel-2.1.0.json",
-   "sha256": "1e34c88fee7c0f8e520caa9f109d4a0ae7c00bd4c9989f04c9c63cd10d763b28",
+   "file": "packages/com.vex.popoutbezel-2.2.0.json",
+   "sha256": "db1426a171cf1f976da9eaf6bf666fe87a629222df6da6d145733059207b5e25",
    "icon": "icons/com.vex.popoutbezel.png"
   },
   {
