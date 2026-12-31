@@ -1,0 +1,35 @@
+{
+ "id": "com.vex.popoutbezel",
+ "name": "Pop-Out Bezel",
+ "version": "1.0.0",
+ "author": "vex",
+ "description": "Bezel Animation",
+ "section": "System",
+ "prefs": [
+  {
+   "key": "enabled",
+   "title": "enable",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "thickness",
+   "title": "thickness",
+   "kind": "slider",
+   "min": 2.0,
+   "max": 20.0,
+   "step": 1.0,
+   "default": 8.0
+  },
+  {
+   "key": "duration",
+   "title": "duration time (s)",
+   "kind": "slider",
+   "min": 0.1,
+   "max": 1.0,
+   "step": 0.05,
+   "default": 0.4
+  }
+ ],
+ "script": "// Pop-Out Bezel dla jinsb\n(() => {\n    log(\"PopOutBezel: loaded\");\n\n    const COLOR = [0.0, 0.8, 1.0, 1.0]; // RGBA – niebieski\n\n    hook(\"SpringBoard\", \"_handlePhysicalButtonEvent:\", function (self, orig, event) {\n        log(\"Button event: \" + event); // tymczasowo – sprawdź kody w logu\n\n        const result = orig.call(self, event);\n\n        if (!pref(\"enabled\")) return result; // tweak wyłączony → tylko przekaż dalej\n\n        if (event === 102 || event === 103) {\n            animateBezel();\n        }\n        return result;\n    });\n\n    function animateBezel() {\n        try {\n            const app = cls(\"UIApplication\").sharedApplication();\n            const win = app.keyWindow();\n            if (!win) { log(\"PopOut: no keyWindow\"); return; }\n\n            const layer = win.layer();\n            const thickness = pref(\"thickness\") || 8.0;\n            const duration  = pref(\"duration\")  || 0.4;\n\n            const uiColor = cls(\"UIColor\").colorWithRed_green_blue_alpha_(\n                COLOR[0], COLOR[1], COLOR[2], COLOR[3]\n            );\n            layer.setBorderColor_(uiColor.CGColor());\n\n            let step = 0;\n            const steps = 6;\n            const stepDur = duration / (steps * 2);\n\n            function up() {\n                step++;\n                layer.setBorderWidth_(thickness * (step / steps));\n                if (step < steps) {\n                    after(stepDur, up);\n                } else {\n                    step = 0;\n                    after(stepDur, down);\n                }\n            }\n\n            function down() {\n                step++;\n                layer.setBorderWidth_(thickness * (1 - step / steps));\n                if (step < steps) {\n                    after(stepDur, down);\n                } else {\n                    layer.setBorderWidth_(0);\n                }\n            }\n\n            up();\n        } catch (e) {\n            log(\"PopOut error: \" + e);\n        }\n    }\n\n    // przy wyłączeniu tweaka w aplikacji – zdejmij ramkę\n    onSwitch(on => {\n        if (!on) {\n            try {\n                const win = cls(\"UIApplication\").sharedApplication().keyWindow();\n                if (win) win.layer().setBorderWidth_(0);\n            } catch (e) {}\n        }\n    });\n})();\n"
+}
