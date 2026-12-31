@@ -5,13 +5,24 @@
   {
    "id": "com.vex.popoutbezel",
    "name": "Bezel Pop-Out Animation",
+   "version": "2.3.0",
+   "author": "vex",
+   "description": "iOS 18-style bezel pop-out animation for hardware buttons",
+   "section": "System",
+   "file": "packages/com.vex.popoutbezel-2.3.0.json",
+   "sha256": "e5776429c530fd72f127410e7f131a5e1bc6693cabfbc770d2050f50c4334b32",
+   "icon": "icons/com.vex.popoutbezel.png"
+  },
+  {
+   "id": "com.vex.popoutbezelbackup",
+   "name": "Bezel Pop-Out Animation",
    "version": "2.2.0",
    "author": "vex",
    "description": "iOS 18-style bezel pop-out animation for hardware buttons",
    "section": "System",
-   "file": "packages/com.vex.popoutbezel-2.2.0.json",
-   "sha256": "47f7e9cc83778b30468f20e2dc5a75ec5df03d98c2d180c9015de88c4c04815b",
-   "icon": "icons/com.vex.popoutbezel.png"
+   "file": "packages/com.vex.popoutbezelbackup-2.2.0.json",
+   "sha256": "1addd654f9981b36f82ef8a4c986e79d9bc23d1d0f21a2b71ec5fd0e0fbb0d28",
+   "icon": "icons/com.vex.popoutbezelbackup.png"
   },
   {
    "id": "com.34306.cleardock",
