@@ -5,12 +5,12 @@
   {
    "id": "com.vex.popoutbezel",
    "name": "Bezel Pop-Out Animation",
-   "version": "1.2.0",
+   "version": "1.3.0",
    "author": "vex",
    "description": "Bezel Pop-Out Animation",
    "section": "System",
-   "file": "packages/com.vex.popoutbezel-1.2.0.json",
-   "sha256": "1ca2f3b65fe47aae3a6c7245fa39197afcb5d0cbdee13e85cd879ac29e81b43e",
+   "file": "packages/com.vex.popoutbezel-1.3.0.json",
+   "sha256": "87d59101f2ad510dbafbdc8c019fe9ae5dd19111cb43340c0af937910ef37213",
    "icon": "icons/com.vex.popoutbezel.png"
   },
   {
