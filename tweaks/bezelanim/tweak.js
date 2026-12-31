@@ -13,7 +13,7 @@
         
         const result = orig.call(self, event);
 
-        
+        if (!pref("enabled")) return result;
         if (event === 102 || event === 103) {
             animateBezel();
         }
